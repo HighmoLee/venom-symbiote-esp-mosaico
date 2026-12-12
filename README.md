@@ -1,5 +1,11 @@
 # 毒液共生体 · Venom Symbiote（ESP-Mosaico 移植版）
 
+![License](https://img.shields.io/badge/license-MIT-green)
+![Platform](https://img.shields.io/badge/platform-ESP32--S3-blue)
+![Framework](https://img.shields.io/badge/ESP--IDF-6.2-orange)
+![Hardware](https://img.shields.io/badge/tested%20on-hardware-brightgreen)
+![AI](https://img.shields.io/badge/generated%20by-AI-purple)
+
 > **本项目是一个移植作品。**
 >
 > 原作：[`nongxl/venom_esp32`](https://github.com/nongxl/venom_esp32)（MIT License）
@@ -14,6 +20,17 @@
 
 ---
 
+## 目录
+
+- [这是什么](#这是什么)
+- [与原作的关系](#与原作的关系)
+- [硬件要求](#硬件要求)
+- [安装](#安装)
+- [使用](#使用)
+- [从源码构建](#从源码构建)
+- [已知限制](#已知限制)
+- [许可与致谢](#许可与致谢)
+
 ## 这是什么
 
 一团养在 480×480 圆角 AMOLED 玻璃后面的外星共生体：
@@ -24,6 +41,14 @@
 - **生态**：爬虫、飞虫（原版）＋ **萤火虫、跳蛛（本移植新增）**，用长舌 / 触手 / 粘液球三种方式捕食；
 - **感知**：IMU 检测甩动与敲击、麦克风做 5 频段分析、震动马达反馈；
 - **意识**：接入大模型后，会自己写出中文"心声"，显示在屏幕上。
+
+| 心声 HUD（大模型实时生成） | 网页控制台（同一 Wi-Fi 打开） |
+|---|---|
+| <img src="assets/covers/01-hud-echo.png" width="300"> | <img src="assets/covers/04-web-console.png" width="300"> |
+
+| 荡摆 SWING | 吐爱心符号 |
+|---|---|
+| <img src="assets/covers/02-swing.png" width="300"> | <img src="assets/covers/03-symbol-heart.png" width="300"> |
 
 ## 与原作的关系
 
