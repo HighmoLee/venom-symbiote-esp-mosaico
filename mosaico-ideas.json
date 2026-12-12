@@ -19,6 +19,11 @@
         "label": "原项目 venom_esp32 by nongxl",
         "url": "https://github.com/nongxl/venom_esp32",
         "platform": "github"
+      },
+      {
+        "label": "本移植源码 / ESP-Mosaico port source",
+        "url": "https://github.com/HighmoLee/venom-symbiote-esp-mosaico",
+        "platform": "github"
       }
     ]
   },
