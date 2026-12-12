@@ -1,7 +1,7 @@
 # 毒液共生体 · Venom Symbiote（ESP-Mosaico 移植版）
 
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Platform](https://img.shields.io/badge/platform-ESP32--S3-blue)
+![Platform](https://img.shields.io/badge/platform-ESP32--S31-blue)
 ![Framework](https://img.shields.io/badge/ESP--IDF-6.2-orange)
 ![Hardware](https://img.shields.io/badge/tested%20on-hardware-brightgreen)
 ![AI](https://img.shields.io/badge/generated%20by-AI-purple)
@@ -14,7 +14,7 @@
 > 引擎逻辑、美术表现、行为设计与文案风格**全部来自原作者**。本移植只替换运行平台与硬件适配层。
 >
 > **本项目由 AI 编程助手（DeepSeek Harness / deepseek 智能体）生成**，人类作者负责需求、硬件实测与发布决定。
-> **本项目已在真实硬件上验证**：ESP-Mosaico（ESP32-S3 + 480×480 CO5300 AMOLED）实机跑通渲染、
+> **本项目已在真实硬件上验证**：ESP-Mosaico（ESP32-S31 + 480×480 CO5300 AMOLED）实机跑通渲染、
 > IMU 姿态与倒挂、触摸戳反应、三种捕食、大模型心声、网页控制台。
 > 喜欢它请先给原项目点 Star：<https://github.com/nongxl/venom_esp32>
 
@@ -54,7 +54,7 @@
 
 | | 原作 | 本移植 |
 |---|---|---|
-| 硬件 | M5Stack M5StickS3（240×135） | ESP-Mosaico（ESP32-S3 + 480×480 CO5300 AMOLED + 32MB PSRAM） |
+| 硬件 | M5Stack M5StickS3（240×135） | ESP-Mosaico（ESP32-S31 + 480×480 CO5300 AMOLED + 32MB PSRAM） |
 | 框架 | Arduino + M5Unified + M5GFX | ESP-IDF 6.2（无 Arduino 运行时） |
 | 画布 | M5GFX | 自研 PSRAM 画布 + 12×12 中文点阵字库 |
 | 输入 | 按键 A/B | 单 AI 键 + 触摸屏（位置感知的"戳"） |
@@ -67,7 +67,7 @@
 
 ## 硬件要求
 
-- ESP-Mosaico 开发板（ESP32-S3，16 MB Flash + 32 MB Octal PSRAM）
+- ESP-Mosaico 开发板（ESP32-S31，16 MB Flash + 32 MB Octal PSRAM）
 - 480×480 CO5300 QSPI AMOLED，CST9217 触摸，BMI270 IMU
 - 震动马达、麦克风
 
@@ -152,7 +152,7 @@ cd esp-mosaico-vibe
 python mosaico.py iris system-update --project projects/pet
 ```
 
-- 目标板：ESP-Mosaico（ESP32-S3 / `esp32s31`），ESP-IDF 6.2。
+- 目标板：ESP-Mosaico（ESP32-S31，IDF target `esp32s31`），ESP-IDF 6.2。
 - 只改代码时用 `python mosaico.py iris app-update --project projects/pet` 更快。
 - 分区布局固定，请勿用 `idf.py flash` / `esptool` 直接写。
 - 调试命令（行为注入、虫子状态、模型探测）与打包发布说明：见 [`docs/开发者.md`](docs/开发者.md)。
