@@ -36,12 +36,7 @@
       "assets/covers/03-symbol-heart.png",
       "assets/covers/04-web-console.png"
     ],
-    "resources": [
-      "assets/screens/hud-echo.png",
-      "assets/screens/swing.png",
-      "assets/screens/heart.png",
-      "assets/screens/web-console.png"
-    ],
+    "resources": [],
     "attachments": []
   },
   "device": {
