@@ -44,11 +44,11 @@
 
 | 心声 HUD（大模型实时生成） | 网页控制台（同一 Wi-Fi 打开） |
 |---|---|
-| <img src="assets/covers/01-hud-echo.png" width="300"> | <img src="assets/covers/04-web-console.png" width="300"> |
+| <img src="assets/screens/hud-echo.png" width="300"> | <img src="assets/screens/web-console.png" width="300"> |
 
 | 荡摆 SWING | 吐爱心符号 |
 |---|---|
-| <img src="assets/covers/02-swing.png" width="300"> | <img src="assets/covers/03-symbol-heart.png" width="300"> |
+| <img src="assets/screens/swing.png" width="300"> | <img src="assets/screens/heart.png" width="300"> |
 
 ## 与原作的关系
 
