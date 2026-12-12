@@ -16,7 +16,7 @@
 > **本项目由 AI 编程助手（DeepSeek Harness / deepseek 智能体）生成**，人类作者负责需求、硬件实测与发布决定。
 > **本项目已在真实硬件上验证**：ESP-Mosaico（ESP32-S31 + 480×480 CO5300 AMOLED）实机跑通渲染、
 > IMU 姿态与倒挂、触摸戳反应、三种捕食、大模型心声、网页控制台。
-> 本移植的源码在 <https://github.com/HighmoLee/venom-symbiote-esp-mosaico>，欢迎提 Issue / PR。
+> 本移植的源码在 <https://github.com/HighmoLee/venom-symbiote-esp-mosaico>。
 >
 > 喜欢它请先给原项目点 Star：<https://github.com/nongxl/venom_esp32>
 
