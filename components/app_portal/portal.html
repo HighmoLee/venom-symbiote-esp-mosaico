@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#05070a">
+<title>SYMBIOTE // 共生体</title>
+<style>
+  :root{
+    --ink:#05070a; --venom:#8dff2a; --venom-dim:#3f7a12; --acid:#c6ff4a;
+    --bone:#d8e6c8; --blood:#ff2d55; --panel:rgba(12,20,10,.82);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--ink);color:var(--bone);
+    font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;overflow-x:hidden}
+  body:before{
+    content:"";position:fixed;inset:-20%;z-index:-2;
+    background:
+      radial-gradient(40% 30% at 70% 10%,rgba(141,255,42,.16),transparent 70%),
+      radial-gradient(45% 35% at 15% 80%,rgba(120,0,255,.20),transparent 70%),
+      radial-gradient(60% 50% at 50% 50%,#07110a 0%,#05070a 70%);
+    filter:blur(8px);animation:drift 18s ease-in-out infinite alternate;
+  }
+  body:after{
+    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.16;
+    background:repeating-linear-gradient(0deg,rgba(141,255,42,.10) 0 1px,transparent 1px 3px);
+    mix-blend-mode:screen;
+  }
+  @keyframes drift{from{transform:translate3d(-2%,-1%,0) scale(1.02)}to{transform:translate3d(2%,2%,0) scale(1.06)}}
+  header{padding:18px 16px 6px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  h1{margin:0;font-size:19px;letter-spacing:.32em;color:var(--venom);
+    text-shadow:0 0 12px rgba(141,255,42,.55)}
+  .sub{font-size:10px;letter-spacing:.28em;color:var(--venom-dim)}
+  .glitch{position:relative}
+  .glitch:after{content:attr(data-text);position:absolute;left:2px;top:0;color:var(--blood);
+    opacity:.55;clip-path:inset(0 0 55% 0);animation:gl 3.2s steps(2) infinite}
+  @keyframes gl{0%,92%{transform:translate(0)}93%{transform:translate(-2px,1px)}96%{transform:translate(2px,-1px)}100%{transform:translate(0)}}
+  main{padding:6px 14px 42px;display:grid;gap:14px;max-width:560px;margin:0 auto}
+  section{background:var(--panel);border:1px solid rgba(141,255,42,.22);border-radius:14px;
+    padding:12px 12px 14px;backdrop-filter:blur(6px);
+    box-shadow:0 0 0 1px rgba(0,0,0,.6) inset,0 10px 30px rgba(0,0,0,.5)}
+  section h2{margin:0 0 10px;font-size:11px;letter-spacing:.30em;color:var(--venom-dim);font-weight:600}
+  .chipbar{display:flex;gap:8px;flex-wrap:wrap;font-size:11px}
+  .chip{padding:4px 9px;border:1px solid rgba(141,255,42,.3);border-radius:999px;
+    background:rgba(141,255,42,.06);color:var(--venom);white-space:nowrap}
+  .chip.bad{border-color:rgba(255,45,85,.5);color:var(--blood);background:rgba(255,45,85,.08)}
+  .status{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:11.5px;margin-top:10px}
+  .status div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed rgba(141,255,42,.12);padding:4px 0}
+  .status span:first-child{color:var(--venom-dim)}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  button{font:inherit;font-size:12px;letter-spacing:.06em;padding:12px 6px;border-radius:10px;
+    color:var(--acid);background:linear-gradient(180deg,rgba(141,255,42,.16),rgba(141,255,42,.05));
+    border:1px solid rgba(141,255,42,.38);cursor:pointer;transition:.12s;
+    text-shadow:0 0 8px rgba(141,255,42,.4)}
+  button:active{transform:scale(.97);background:rgba(141,255,42,.35);color:#04120a}
+  button.ghost{color:var(--bone);border-color:rgba(216,230,200,.22);
+    background:rgba(216,230,200,.05);text-shadow:none}
+  label{display:block;font-size:10.5px;letter-spacing:.18em;color:var(--venom-dim);margin:9px 0 4px}
+  input{width:100%;font:inherit;font-size:13px;color:var(--bone);background:rgba(0,0,0,.55);
+    border:1px solid rgba(141,255,42,.26);border-radius:9px;padding:10px 11px}
+  input:focus{outline:none;border-color:var(--venom);box-shadow:0 0 0 2px rgba(141,255,42,.12)}
+  .row{display:flex;gap:8px}
+  .row>button{flex:1}
+  .hint{font-size:10.5px;color:#7f8f74;line-height:1.6;margin-top:8px}
+  #toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;
+    background:rgba(141,255,42,.94);color:#04120a;font-size:12px;padding:9px 16px;border-radius:999px;
+    transition:.25s;pointer-events:none;z-index:9;font-weight:700;letter-spacing:.08em}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<header>
+  <h1 class="glitch" data-text="SYMBIOTE">SYMBIOTE</h1>
+  <div class="sub">共生体 · 毒液宠物 · 本机控制台</div>
+</header>
+
+<main>
+  <section>
+    <h2>VITAL SIGNS / 生命体征</h2>
+    <div class="chipbar">
+      <div class="chip" id="c-state">—</div>
+      <div class="chip" id="c-wifi">—</div>
+      <div class="chip" id="c-llm">—</div>
+    </div>
+    <div class="status">
+      <div><span>IP</span><b id="s-ip">—</b></div>
+      <div><span>模型</span><b id="s-model">—</b></div>
+      <div><span>亮度</span><b id="s-bri">—</b></div>
+      <div><span>锁屏</span><b id="s-lock">—</b></div>
+      <div><span>空闲堆</span><b id="s-heap">—</b></div>
+      <div style="grid-column:1/-1"><span>心声</span><b id="s-notes" style="text-align:right">—</b></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>BEHAVIOUR / 行为注入</h2>
+    <div class="grid">
+      <button data-act="demo:crawl">潜行 CRAWL</button>
+      <button data-act="demo:creep">蠕动 CREEP</button>
+      <button data-act="demo:swing">荡摆 SWING</button>
+      <button data-act="demo:ball_play">玩球 BALL</button>
+      <button data-act="demo:peek">窥视 PEEK</button>
+      <button data-act="demo:sleep">休眠 SLEEP</button>
+      <button data-act="demo:bounce">弹跳 BOUNCE</button>
+      <button data-act="demo:roll">翻滚 ROLL</button>
+      <button data-act="demo:bat_hang">倒挂 BAT</button>
+      <button data-act="demo:catch_dust">捕尘 DUST</button>
+      <button data-act="demo:irritate">激怒 IRRITATE</button>
+      <button data-act="stim">触碰应激</button>
+    </div>
+    <label for="echo">喂一条心声</label>
+    <div class="row">
+      <input id="echo" placeholder="例：玻璃外的光在动" maxlength="60">
+      <button id="echo-go" style="flex:0 0 74px">注入</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>HUNT / 捕食</h2>
+    <div class="grid">
+      <button data-act="bug" class="ghost">投放虫子</button>
+      <button data-act="hunt:0" class="ghost">长舌</button>
+      <button data-act="hunt:1" class="ghost">触手</button>
+      <button data-act="hunt:2" class="ghost">粘液</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>DEBUG / 调试</h2>
+    <div class="grid">
+      <button data-act="hud" class="ghost">切换 HUD</button>
+      <button data-act="theme" class="ghost">换主题</button>
+      <button data-act="symbol:heart" class="ghost">吐符号</button>
+      <button data-act="mind:now" class="ghost">问模型一次</button>
+    </div>
+    <div class="hint">本页只读状态与下发动作；密钥与大模型配置在 Vibe Mode 的共享信息里维护。</div>
+  </section>
+
+</main>
+
+<div id="toast">OK</div>
+
+<script>
+let toastTimer=0;
+function toast(msg,bad){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.style.background=bad?'#ff2d55':'rgba(141,255,42,.94)';
+  el.style.color=bad?'#fff':'#04120a'; el.classList.add('on');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('on'),1600);
+}
+function setChip(id,text,bad){
+  const el=document.getElementById(id); el.textContent=text; el.classList.toggle('bad',!!bad);
+}
+async function refresh(){
+  try{
+    const r=await fetch('/api/status',{cache:'no-store'});
+    const s=await r.json();
+    setChip('c-state',s.state+' · '+s.fps.toFixed(0)+'fps',false);
+    setChip('c-wifi',s.wifi?('WIFI '+s.ip):'WIFI OFF',!s.wifi);
+    setChip('c-llm',s.llm?'LLM ON':'LLM 未联网',!s.llm);
+    document.getElementById('s-ip').textContent=s.ip;
+    document.getElementById('s-model').textContent=s.model||'—';
+    document.getElementById('s-bri').textContent=s.bright+'%';
+    document.getElementById('s-lock').textContent=s.locked?'LOCKED':'awake';
+    document.getElementById('s-heap').textContent=Math.round(s.heap/1024)+'K';
+    document.getElementById('s-notes').textContent=s.notes||'—';
+  }catch(e){ setChip('c-wifi','LINK LOST',true); }
+}
+async function act(name){
+  try{
+    const r=await fetch('/api/action',{method:'POST',body:name});
+    const t=await r.text();
+    toast(t||'已执行');
+  }catch(e){ toast('发送失败',true); }
+  setTimeout(refresh,400);
+}
+document.querySelectorAll('button[data-act]').forEach(b=>{
+  b.addEventListener('click',()=>act(b.dataset.act));
+});
+document.getElementById('echo-go').addEventListener('click',()=>{
+  const v=document.getElementById('echo').value.trim();
+  if(!v){toast('先写一句',true);return;}
+  act('echo:'+v); document.getElementById('echo').value='';
+});
+refresh();
+setInterval(refresh,2000);
+</script>
+</body>
+</html>

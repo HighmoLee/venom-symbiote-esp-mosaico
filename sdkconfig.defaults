@@ -1,0 +1,96 @@
+﻿CONFIG_IDF_TARGET="esp32s31"
+CONFIG_IDF_EXPERIMENTAL_FEATURES=y
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+# Persist ESP-IDF Core Dumps and the bounded ESP-Iris pre-crash log ring in
+# the retained coredump partition after a panic.
+CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
+CONFIG_APP_RETRIEVE_LEN_ELF_SHA=64
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+# USB High-Speed is owned by ESP-Iris. Device installation and logs go through
+# the repository's mosaico.py commands. Keep the console on UART and avoid the
+# built-in USB Serial/JTAG controller.
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+CONFIG_ESP_IRIS_TRANSPORT_USB=y
+CONFIG_ESP_IRIS_TRANSPORT_TCP=y
+CONFIG_ESP_IRIS_NVS_PARTITION_NAME="sysmeta"
+CONFIG_ESP_IRIS_TCP_PAIRING=y
+CONFIG_ESP_IRIS_TCP_DEFER_UNTIL_NETIF=y
+CONFIG_ESP_IRIS_USB_TASK_STACK_SIZE=2048
+CONFIG_ESP_IRIS_SERVICE_STACK_SIZE=4096
+CONFIG_ESP_IRIS_SERVICE_PERSISTENT=y
+CONFIG_ESP_IRIS_SERVICE_CONTEXT_PSRAM=y
+CONFIG_ESP_IRIS_SERVICE_STATE_PSRAM=y
+CONFIG_ESP_IRIS_RPC_RESPONSE_PSRAM=y
+CONFIG_ESP_IRIS_WIRE_BUFFERS_PSRAM=y
+CONFIG_ESP_IRIS_LOG_RING_BYTES=4096
+CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
+# Mirror chunks are copied into ESP-Iris's wire frame before USB DMA.
+CONFIG_ESP_IRIS_MEDIA_BUFFER_PSRAM=y
+# ESP-Iris assembles a wire frame in its own 4096-byte buffer. CDC can feed
+# and drain it in chunks; keep RX >= endpoint capacity.
+CONFIG_TINYUSB_CDC_RX_BUFSIZE=1024
+CONFIG_TINYUSB_CDC_TX_BUFSIZE=1024
+# ESP-Mosaico 480x480 CO5300 QSPI display. GSP presents through
+# esp_display_present; the BSP still pulls LVGL as a dependency.
+CONFIG_LV_OS_FREERTOS=y
+CONFIG_LV_USE_CLIB_MALLOC=y
+CONFIG_LV_USE_CLIB_STRING=y
+CONFIG_LV_USE_CLIB_SPRINTF=y
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_SPEED_250M=y
+CONFIG_SPIRAM_XIP_FROM_PSRAM=y
+CONFIG_SPIRAM_MEMTEST=n
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=20480
+CONFIG_ESP_TASK_WDT_INIT=n
+CONFIG_APP_PROJECT_VER_FROM_CONFIG=y
+CONFIG_APP_PROJECT_VER="1.0.0"
+CONFIG_TINYUSB_CDC_COUNT=2
+# No LVGL in this application: the pet draws into its own framebuffers.
+# CONFIG_BSP_DISPLAY_LVGL_ENABLE is not set
+# The retained layout reserves 0x6000 bytes for the bootloader (partition table
+# at 0x8000). The default bootloader log level pushes it 288 bytes over after a
+# clean reconfigure, so keep the bootloader silent; the application and ESP-Iris
+# own all diagnostics.
+# The retained prefix owns the bootloader and ESP-Mosaico never flashes it, so
+# this application does not build one. That also removes the 0x6000-byte size
+# gate that the current bootloader (0x6120) fails on a clean reconfigure.
+
+# The retained prefix never reflashes the bootloader, but the build still
+# sizes it: with the recovery component pinning the bootloader log level the
+# image lands 288 bytes over the 0x6000 limit. Binary log mode and the two
+# optional guards below shrink it back under the limit.
+CONFIG_BOOTLOADER_LOG_MODE_BINARY=y
+CONFIG_BOOTLOADER_WDT_ENABLE=n
+CONFIG_BOOTLOADER_REGION_PROTECTION_ENABLE=n
+
+# Reliability: a task that spins without yielding (a wedged render loop) is
+# rebooted instead of leaving the motor energised and the panel frozen. Idle
+# tasks only, so ordinary blocking I/O is never punished; 15 s is far above the
+# longest legitimate stall in this application.
+CONFIG_ESP_TASK_WDT_INIT=y
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=15
+
+# Flash headroom: the application partition is nearly full. The common
+# certificate bundle still covers the public CAs used by the large-model
+# endpoint; the full list is not needed on this device.
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_CMN=y
+
+# The router path aborts the TLS handshake ("Software caused connection
+# abort") while the same endpoint works from a PC. A reduced TCP MSS is the
+# usual cure for paths that mangle full-size segments.
+CONFIG_LWIP_TCP_MSS=1360
+
+# The pet draws its own canvas; GSP never decodes an image. Dropping its JPEG
+# codec keeps ~95 KB (esp_new_jpeg + esp_driver_jpeg + gsp_codec_jpeg) out of
+# the application image, which is the tightest budget on this board.
+CONFIG_ESP_GSP_ENABLE_JPEG=n
+CONFIG_ESP_GSP_ENABLE_ASYNC_DECODE=n
+
+# Optimise the application image for size: the render pipeline is limited by
+# panel bandwidth, not by CPU, so -Os trades a few percent of speed for roughly
+# 10% of the image. Revert to CONFIG_COMPILER_OPTIMIZATION_PERF if the per-pixel
+# hot loops ever become the bottleneck.
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y

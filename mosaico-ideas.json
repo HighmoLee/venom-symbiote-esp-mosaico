@@ -1,0 +1,52 @@
+{
+  "schema": "mosaico-ideas/project-release/1",
+  "project": {
+    "title": "毒液共生体 · Venom Symbiote (ESP-Mosaico 移植)",
+    "content_type": "software",
+    "category_id": 26,
+    "boards": [],
+    "tags": [
+      "电子宠物",
+      "流体仿真",
+      "触手",
+      "大模型",
+      "AMOLED",
+      "IMU",
+      "ESP32-S3"
+    ],
+    "external_links": [
+      {
+        "label": "原项目 venom_esp32 by nongxl",
+        "url": "https://github.com/nongxl/venom_esp32",
+        "platform": "github"
+      }
+    ]
+  },
+  "firmware": "build/pet-system-update.irisfw",
+  "website": {
+    "readme": "README.md",
+    "covers": [
+      "assets/covers/01-hud-echo.png",
+      "assets/covers/02-swing.png",
+      "assets/covers/03-symbol-heart.png",
+      "assets/covers/04-web-console.png"
+    ],
+    "resources": [],
+    "attachments": []
+  },
+  "device": {
+    "default_locale": "zh-CN",
+    "presentations": {
+      "zh-CN": {
+        "name": "毒液共生体",
+        "description": "玻璃后的外星共生体：流体身体、会伸的触手、四种小虫与三种捕食。戳它会看向你的手指，晃它会被甩飞。",
+        "font": "assets/fonts/NotoSansSC-Regular.ttf"
+      },
+      "en": {
+        "name": "Venom Symbiote",
+        "description": "An alien symbiote living behind the glass: a fluid metaball body, reaching tentacles, four prey bugs and three hunt styles. Poke it and it looks at your finger; shake it and it gets flung.",
+        "font": "assets/fonts/NotoSansSC-Regular.ttf"
+      }
+    }
+  }
+}
