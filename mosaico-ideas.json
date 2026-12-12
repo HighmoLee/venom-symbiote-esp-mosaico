@@ -12,7 +12,7 @@
       "大模型",
       "AMOLED",
       "IMU",
-      "ESP32-S3"
+      "ESP32-S31"
     ],
     "external_links": [
       {
@@ -45,12 +45,14 @@
       "zh-CN": {
         "name": "毒液共生体",
         "description": "玻璃后的外星共生体：流体身体、会伸的触手、四种小虫与三种捕食。戳它会看向你的手指，晃它会被甩飞。",
-        "font": "assets/fonts/NotoSansSC-Regular.ttf"
+        "font": "assets/fonts/NotoSansSC-Regular.ttf",
+        "icon": "assets/icon.png"
       },
       "en": {
         "name": "Venom Symbiote",
         "description": "An alien symbiote living behind the glass: a fluid metaball body, reaching tentacles, four prey bugs and three hunt styles. Poke it and it looks at your finger; shake it and it gets flung.",
-        "font": "assets/fonts/NotoSansSC-Regular.ttf"
+        "font": "assets/fonts/NotoSansSC-Regular.ttf",
+        "icon": "assets/icon.png"
       }
     }
   }
