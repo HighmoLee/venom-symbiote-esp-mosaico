@@ -15,15 +15,15 @@
 #include <cstring>
 
 #ifndef SIM_HOST
-#define LLM_INTERVAL_AWAKE_S 420.0f /* upstream: 7 minutes awake */
-#define LLM_INTERVAL_SLEEP_S 720.0f /* upstream: 12 minutes asleep */
+#define LLM_INTERVAL_AWAKE_S 1800.0f /* upstream: 30 minutes awake */
+#define LLM_INTERVAL_SLEEP_S 2700.0f /* upstream: 45 minutes asleep */
 #else
 /* The host simulator compresses the cadence so the behaviour can be observed. */
 #define LLM_INTERVAL_AWAKE_S 20.0f
 #define LLM_INTERVAL_SLEEP_S 30.0f
 #endif
-#define LLM_MIN_INTERVAL_S 300.0f
-#define LLM_MIN_INTERVAL_FORCED_S 120.0f
+#define LLM_MIN_INTERVAL_S 1200.0f
+#define LLM_MIN_INTERVAL_FORCED_S 600.0f
 /* Upstream had no explicit timeout because the request ran in a task; ours has
  * to give up so a dropped connection cannot freeze the consciousness state. */
 #define LLM_REPLY_TIMEOUT_S 25.0f
@@ -52,21 +52,6 @@ static const char *kCalmNotes[] = {
 static const char *pick(const char *const *lines, int count)
 {
     return lines[rand() % count];
-}
-
-static V3Intent parseIntent(const char *str)
-{
-    if (!str) return INTENT_IDLE;
-    if (strstr(str, "approach")) return INTENT_APPROACH_OBSERVER;
-    if (strstr(str, "avoid")) return INTENT_AVOID_OBSERVER;
-    if (strstr(str, "watch")) return INTENT_WATCH_OBSERVER;
-    if (strstr(str, "test") || strstr(str, "boundary")) return INTENT_TEST_BOUNDARY;
-    if (strstr(str, "shadow")) return INTENT_SEEK_SHADOW;
-    if (strstr(str, "safety")) return INTENT_SEEK_SAFETY;
-    if (strstr(str, "patrol")) return INTENT_PATROL_TERRITORY;
-    if (strstr(str, "hide")) return INTENT_HIDE_PRESENCE;
-    if (strstr(str, "distress")) return INTENT_EXPRESS_DISTRESS;
-    return INTENT_IDLE;
 }
 
 void LLMClient::setModel(const char *model)
@@ -181,28 +166,22 @@ std::string LLMClient::buildPayload() const
     /* Same shape as upstream: one system message defining the persona and the
      * strict JSON contract, one user message with the current state. */
     static const char *kSystem =
-        "You are a conscious, living liquid symbiote (Venom) trapped inside an "
-        "electronic glass device. When awake, you hate narrow dark corners and "
-        "love crawling to open glass to inspect the human observer. When asleep, "
-        "your mind communes across light-years with the cosmic symbiote "
-        "hivemind. Output strictly a single valid JSON object without markdown "
-        "fences: {\"emotional_shift\":\"calm|curious|agitated|fearful|defensive|"
-        "fascinated|exhausted\",\"primary_intent\":\"watch_observer|approach_"
-        "observer|avoid_observer|test_boundary|seek_shadow|seek_safety|"
-        "patrol_territory|hide_presence|express_distress\",\"secondary_intent\":"
-        "\"watch_observer|approach_observer|avoid_observer|test_boundary|"
-        "seek_shadow|seek_safety|idle\",\"focus_target\":\"observer|container_"
-        "edge|shadow|light_source|self\",\"impulse_strength\":0.0-1.0,"
-        "\"expression_urge\":0.0-1.0,\"social_openness\":0.0-1.0,"
-        "\"resentment_delta\":-1.0-1.0,\"trust_delta\":-1.0-1.0,"
-        "\"notes\":\"必须使用简短第一人称中文意识流（毒液主观心声），18字以内\"}";
+        "You are the distant Klyntar Symbiote Hivemind (Mother Planet) communing across light-years with a young symbiote inside a glass device. "
+        "The young symbiote's real-time behavior and emotions are already handled locally; DO NOT decide actions or emotions. "
+        "Your sole role is to provide deep cosmic hivemind resonance: a short first-person inner monologue (notes) and subtle long-term bond shifts. "
+        "Output strictly a single valid JSON object without markdown fences:\n"
+        "{\n"
+        "  \"expression_urge\": 0.0-1.0,\n"
+        "  \"resentment_delta\": -0.15-0.15,\n"
+        "  \"trust_delta\": -0.15-0.15,\n"
+        "  \"notes\": \"简短第一人称中文意识流独白(母星低语/宿主观察感悟)，18字以内，例如：群星在玻璃外低语，宿主的脉动很温暖。\"\n"
+        "}";
 
     char user[256];
     snprintf(user, sizeof(user),
-             "Current state: energy=%.2f, stress=%.2f, curiosity=%.2f, comfort=%.2f, "
-             "attachment=%.2f. Behavior: %s. Events: %s.",
-             request_buf_.energy, request_buf_.stress, request_buf_.curiosity,
-             request_buf_.comfort, request_buf_.attachment, request_buf_.current_behavior,
+             "Local state summary: energy=%.2f, attachment=%.2f, behavior=%s, "
+             "local_emotion_desire=%s. Send hivemind communion.",
+             request_buf_.energy, request_buf_.attachment, request_buf_.current_behavior,
              request_buf_.recent_events);
 
     /* Escape the two strings into the JSON body (they are internal ASCII). */
@@ -314,61 +293,36 @@ void LLMClient::seedPersona(V3Intent intent, float impulse, float openness, floa
 
 bool LLMClient::parseResponse(const char *body)
 {
-    ConsciousnessStateV3 next = latest_state_;
-    bool any = false;
-
-    char text[64];
-    if (json_string(body, "emotional_shift", text, sizeof(text))) {
-        strncpy(next.emotional_shift, text, sizeof(next.emotional_shift) - 1);
-        next.emotional_shift[sizeof(next.emotional_shift) - 1] = '\0';
-        any = true;
-    }
-    if (json_string(body, "primary_intent", text, sizeof(text))) {
-        next.primary_intent = parseIntent(text);
-        any = true;
-    }
-    if (json_string(body, "secondary_intent", text, sizeof(text))) {
-        next.secondary_intent = parseIntent(text);
-        any = true;
-    }
-    if (json_string(body, "focus_target", text, sizeof(text))) {
-        strncpy(next.focus_target, text, sizeof(next.focus_target) - 1);
-        next.focus_target[sizeof(next.focus_target) - 1] = '\0';
-    }
-    float value = 0.0f;
-    if (json_number(body, "impulse_strength", &value)) {
-        next.impulse_strength = clamp01(value);
-        any = true;
-    }
-    if (json_number(body, "expression_urge", &value)) {
-        next.expression_urge = clamp01(value);
-    }
-    if (json_number(body, "social_openness", &value)) {
-        next.social_openness = clamp01(value);
-    }
-    if (json_number(body, "resentment_delta", &value)) {
-        next.resentment_delta = value;
-    }
-    if (json_number(body, "trust_delta", &value)) {
-        next.trust_delta = value;
-    }
-    if (json_string(body, "notes", text, sizeof(text))) {
-        /* notes may be longer than 64 bytes once UTF-8 is decoded. */
-        char notes[sizeof(next.notes)];
-        if (json_string(body, "notes", notes, sizeof(notes))) {
-            strncpy(next.notes, notes, sizeof(next.notes) - 1);
-            next.notes[sizeof(next.notes) - 1] = '\0';
-        }
-        any = true;
-    }
-    if (!any) {
-        printf("[mind] reply not usable, falling back\n");
+    if (body == nullptr) return false;
+    /* Upstream strips a markdown fence / prose around the JSON object. */
+    const char *start = strchr(body, '{');
+    const char *end = strrchr(body, '}');
+    if (start == nullptr || end == nullptr || end <= start) {
+        printf("[mind] reply has no JSON object, falling back\n");
         return false;
+    }
+
+    /* Hivemind schema: only notes + two small deltas + expression_urge.
+     * Behaviour and emotion are decided locally by the student net now, so
+     * the remaining fields of the state are intentionally left untouched.
+     * Defaults mirror upstream's ArduinoJson "| default" expressions. */
+    ConsciousnessStateV3 next = latest_state_;
+    float value = 0.0f;
+    next.expression_urge = json_number(body, "expression_urge", &value) ? clamp01(value) : 0.25f;
+    next.resentment_delta = json_number(body, "resentment_delta", &value) ? value : 0.0f;
+    next.trust_delta = json_number(body, "trust_delta", &value) ? value : 0.02f;
+
+    char notes[sizeof(next.notes)];
+    if (json_string(body, "notes", notes, sizeof(notes))) {
+        strncpy(next.notes, notes, sizeof(next.notes) - 1);
+        next.notes[sizeof(next.notes) - 1] = '\0';
+    } else {
+        strncpy(next.notes, "深空低语在液核中回荡。", sizeof(next.notes) - 1);
+        next.notes[sizeof(next.notes) - 1] = '\0';
     }
     next.has_new_update = true;
     latest_state_ = next;
-    printf("[mind] applied emotion=%s notes=%s\n", latest_state_.emotional_shift,
-           latest_state_.notes);
+    printf("[mind] hivemind reply: notes=%s\n", latest_state_.notes);
     return true;
 }
 

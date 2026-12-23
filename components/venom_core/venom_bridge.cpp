@@ -11,6 +11,10 @@
 #include <cmath>
 #include <cstring>
 
+#if defined(ESP_PLATFORM)
+#include <nvs.h>
+#endif
+
 #include "CreatureAI.h"
 #include "ExpressionLayer.h"
 #include "EyeSystem.h"
@@ -26,6 +30,12 @@
 #include "SkeletonSystem.h"
 #include "TentacleRenderer.h"
 #include "VoronoiSurface.h"
+#include "ImpactPhysics.h"
+#include "CrackSystem.h"
+#include "DisplayGlitch.h"
+#include "GlassBreach.h"
+#include "TendrilBreakthrough.h"
+#include "BreachBehavior.h"
 #include "config.h"
 
 static SkeletonSystem s_skeleton;
@@ -44,6 +54,16 @@ static VoronoiSurface s_voronoi;
 static Renderer s_renderer;
 static ConsciousnessStateV3 s_consciousness;
 static LLMClient s_llm;
+/* Upstream 126445d: impact physics, glass damage and the behaviour attached. */
+static ImpactPhysics s_impact_physics;
+static CrackSystem s_crack_system;
+static DisplayGlitch s_display_glitch;
+static GlassBreach s_glass_breach;
+static TendrilBreakthrough s_tendril_breakthrough;
+static BreachBehavior s_breach_behavior;
+/* Latest local monologue chosen by the student net (upstream main.cpp keeps
+ * this between frames and feeds it into the consciousness state). */
+static char s_student_notes[160];
 static float s_llm_request_timer;
 static bool s_llm_first_request_pulled;
 /* Hand-off for an asynchronous consciousness reply: the transport task fills the
@@ -57,6 +77,7 @@ static volatile int s_pending_action_ready;
 
 static void dispatch_action(const char *action);
 static void symbol_target(float &tx, float &ty);
+static void trigger_impact_test(void);
 static float s_hold_timer = 0.0f;
 static float s_hold_delay = 0.0f;
 static float s_hold_retry = 0.0f;
@@ -114,6 +135,141 @@ static bool s_prev_valid;
 #define TAP_RESET_GAP_S 1.0
 #define TAP_WINDOW_S 0.520
 
+/* ---- Venom growth state persistence (upstream main.cpp "venom_state") ----
+ * ESP32 only: the host simulator has no NVS. Blob layout is upstream's
+ * SavedVenomState verbatim (magic "VEN2"). */
+#if defined(ESP_PLATFORM)
+struct SavedVenomState {
+    uint32_t magic = 0x56454E32; // "VEN2"
+    float phys_energy, phys_stress, phys_curiosity, phys_comfort, phys_attachment, phys_boredom;
+    float drv_threat, drv_arousal, drv_curiosity, drv_comfort, drv_energy, drv_fatigue, drv_attachment, drv_habituation;
+    float rel_trust, rel_resentment, rel_openness;
+    float mem_gentle_ema, mem_rough_ema, mem_activity_ema;
+};
+static SavedVenomState s_last_saved_state;
+static bool s_has_saved_state = false;
+static unsigned long s_last_state_save_ms = 0;
+
+static void loadVenomState(void)
+{
+    nvs_handle_t h;
+    if (nvs_open("venom_state", NVS_READONLY, &h) != ESP_OK) {
+        return;
+    }
+    SavedVenomState s;
+    size_t len = sizeof(s);
+    const esp_err_t err = nvs_get_blob(h, "blob", &s, &len);
+    nvs_close(h);
+    if (err != ESP_OK || len != sizeof(SavedVenomState) || s.magic != 0x56454E32) {
+        return;
+    }
+    s_physiology.setEnergy(s.phys_energy);
+    s_physiology.setStress(s.phys_stress);
+    s_physiology.setCuriosity(s.phys_curiosity);
+    s_physiology.setComfort(s.phys_comfort);
+    s_physiology.setAttachment(s.phys_attachment);
+    s_physiology.setBoredom(s.phys_boredom);
+    s_physiology.forceEmotionUpdate();
+
+    DriveState &dr = s_ai.getNeuralCore().getMutableDrives();
+    dr.threat      = s.drv_threat;
+    dr.arousal     = s.drv_arousal;
+    dr.curiosity   = s.drv_curiosity;
+    dr.comfort     = s.drv_comfort;
+    dr.energy      = s.drv_energy;
+    dr.fatigue     = s.drv_fatigue;
+    dr.attachment  = s.drv_attachment;
+    dr.habituation = s.drv_habituation;
+
+    s_relationship.restoreState(s.rel_trust, s.rel_resentment, s.rel_openness);
+
+    VenomLongTermMemory &mem = s_ai.getMutableStudentNet().getMutableMemory();
+    mem.gentle_ema   = s.mem_gentle_ema;
+    mem.rough_ema    = s.mem_rough_ema;
+    mem.activity_ema = s.mem_activity_ema;
+
+    s_last_saved_state = s;
+    s_has_saved_state = true;
+    printf("[nvs] restored venom state: energy=%.2f attach=%.2f trust=%.2f\n",
+           (double)s.phys_energy, (double)s.phys_attachment, (double)s.rel_trust);
+}
+
+static void saveVenomStateIfNeeded(void)
+{
+    if (millis() - s_last_state_save_ms < 90000UL) {
+        return;
+    }
+    s_last_state_save_ms = millis();
+
+    const DriveState &dr = s_ai.getNeuralCore().getDrives();
+    SavedVenomState cur;
+    cur.phys_energy     = s_physiology.getEnergy();
+    cur.phys_stress     = s_physiology.getStress();
+    cur.phys_curiosity  = s_physiology.getCuriosity();
+    cur.phys_comfort    = s_physiology.getComfort();
+    cur.phys_attachment = s_physiology.getAttachment();
+    cur.phys_boredom    = s_physiology.getBoredom();
+    cur.drv_threat      = dr.threat;
+    cur.drv_arousal     = dr.arousal;
+    cur.drv_curiosity   = dr.curiosity;
+    cur.drv_comfort     = dr.comfort;
+    cur.drv_energy      = dr.energy;
+    cur.drv_fatigue     = dr.fatigue;
+    cur.drv_attachment  = dr.attachment;
+    cur.drv_habituation = dr.habituation;
+    cur.rel_trust       = s_relationship.getTrust();
+    cur.rel_resentment  = s_relationship.getResentment();
+    cur.rel_openness    = s_relationship.getSocialOpenness();
+    const VenomLongTermMemory &mem = s_ai.getStudentNet().getMemory();
+    cur.mem_gentle_ema   = mem.gentle_ema;
+    cur.mem_rough_ema    = mem.rough_ema;
+    cur.mem_activity_ema = mem.activity_ema;
+
+    if (s_has_saved_state) {
+        const float diff = fabsf(cur.phys_energy - s_last_saved_state.phys_energy)
+                         + fabsf(cur.phys_attachment - s_last_saved_state.phys_attachment)
+                         + fabsf(cur.drv_attachment - s_last_saved_state.drv_attachment)
+                         + fabsf(cur.drv_fatigue - s_last_saved_state.drv_fatigue)
+                         + fabsf(cur.rel_trust - s_last_saved_state.rel_trust);
+        if (diff < 0.02f) {
+            return;
+        }
+    }
+
+    nvs_handle_t h;
+    if (nvs_open("venom_state", NVS_READWRITE, &h) == ESP_OK) {
+        if (nvs_set_blob(h, "blob", &cur, sizeof(cur)) == ESP_OK) {
+            nvs_commit(h);
+            s_last_saved_state = cur;
+            s_has_saved_state = true;
+            printf("[nvs] saved venom state: energy=%.2f attach=%.2f trust=%.2f\n",
+                   (double)cur.phys_energy, (double)cur.phys_attachment, (double)cur.rel_trust);
+        }
+        nvs_close(h);
+    }
+}
+#else
+static void loadVenomState(void) {}
+static void saveVenomStateIfNeeded(void) {}
+#endif
+
+/* Upstream's BtnA: jolt + agitation + one ImpactPhysics strike at the upper
+ * centre of the glass. This board has no second button; the debug RPC action
+ * "impact" (and the host simulator's tap input) call the same helper. */
+static void trigger_impact_test(void)
+{
+    s_ai.triggerJolt(s_skeleton, s_metaballs, 1.2f);
+    s_ai.triggerAgitationStimulus(s_physiology, s_skeleton, s_tentacles);
+    float cx = 0.0f;
+    float cy = 0.0f;
+    s_skeleton.getCenterPos(cx, cy);
+    const float target_x = SCREEN_W * 0.5f;
+    const float target_y = SCREEN_H * 0.30f;
+    if (s_impact_physics.trigger(target_x - cx, target_y - cy, target_x, target_y, 1.4f)) {
+        printf("[impact] triggered target=(%.0f,%.0f)\n", (double)target_x, (double)target_y);
+    }
+}
+
 extern "C" void venom_init(void)
 {
     /* Device canvas: upstream draws in 240x135; map it onto the 480x480 panel. */
@@ -137,6 +293,14 @@ extern "C" void venom_init(void)
     s_llm.init();
     s_renderer.init(&s_canvas);
     s_renderer.setTheme(THEME_PURE_BLACK);
+    s_impact_physics.init();
+    s_crack_system.init();
+    s_display_glitch.init();
+    s_glass_breach.init();
+    s_tendril_breakthrough.init();
+    s_breach_behavior.init();
+    s_student_notes[0] = '\0';
+    loadVenomState();
 }
 
 extern "C" void venom_update(float dt, float gx, float gy, float tap, float fps)
@@ -181,10 +345,10 @@ extern "C" void venom_update(float dt, float gx, float gy, float tap, float fps)
         s_physiology.feedMicDecibels(s_mic_db);
     }
 
-    /* Upstream: a poke on the A button jolts the body. The device reports a
-     * touch as a one-frame tap, so fire on the rising edge only. */
+    /* Upstream 126445d BtnA: jolt + agitation + impact strike. The device
+     * reports this input as a one-frame tap, so fire on the rising edge. */
     if (pressed && !s_prev_pressed) {
-        s_ai.triggerJolt(s_skeleton, s_metaballs, 1.2f);
+        trigger_impact_test();
     }
     s_prev_pressed = pressed;
 
@@ -315,14 +479,23 @@ extern "C" void venom_update(float dt, float gx, float gy, float tap, float fps)
         s_llm_request_timer = 0.0f;
         printf("[mind] scheduling request (sleep=%d transport=%d)\n", (int)s_ai.isSleeping(),
                (int)s_llm.hasTransport());
-        const char *stimulus = s_ai.isSleeping()
-                                   ? "klyntar_hivemind_communion"
-                                   : ((total_g_shake > 0.4f) ? "shake" : "calm");
+        /* Upstream 126445d: the local student net owns behaviour/emotion; the
+         * cloud hivemind only gets a short summary of the local state. */
+        const VenomStudentOutput &stu_out = s_ai.getStudentNet().getLastOutput();
+        char local_summary[32];
+        if (stu_out.valid) {
+            snprintf(local_summary, sizeof(local_summary), "%s/%s",
+                     VENOM_EMOTION_NAMES[stu_out.emotion], VENOM_DESIRE_NAMES[stu_out.desire]);
+        } else {
+            strncpy(local_summary, s_ai.isSleeping() ? "klyntar_dream" : "calm",
+                    sizeof(local_summary) - 1);
+            local_summary[sizeof(local_summary) - 1] = '\0';
+        }
         s_llm.requestConsciousnessUpdate(s_physiology.getEnergy(), s_physiology.getStress(),
                                          s_physiology.getCuriosity(),
                                          s_physiology.getComfort(),
                                          s_physiology.getAttachment(), s_ai.getStateName(),
-                                         stimulus, s_ai.isSleeping());
+                                         local_summary, s_ai.isSleeping());
     }
     s_llm.update(dt);
     if (s_llm_reply_state != 0) {
@@ -335,6 +508,21 @@ extern "C" void venom_update(float dt, float gx, float gy, float tap, float fps)
         s_relationship.applyDeltas(s_consciousness.trust_delta,
                                    s_consciousness.resentment_delta,
                                    s_consciousness.social_openness);
+    }
+    /* Upstream: the student net's own monologue becomes the current notes. */
+    {
+        int mon_id = -1;
+        const char *mon_text = nullptr;
+        if (s_ai.getMutableStudentNet().consumeMonologue(mon_id, mon_text)) {
+            strncpy(s_student_notes, mon_text, sizeof(s_student_notes) - 1);
+            s_student_notes[sizeof(s_student_notes) - 1] = '\0';
+            s_consciousness.has_new_update = true;
+            printf("[student] monologue #%d: %s\n", mon_id, mon_text);
+        }
+        if (s_student_notes[0] != '\0') {
+            strncpy(s_consciousness.notes, s_student_notes, sizeof(s_consciousness.notes) - 1);
+            s_consciousness.notes[sizeof(s_consciousness.notes) - 1] = '\0';
+        }
     }
 
     s_expression.update(dt, s_consciousness, s_physiology, s_relationship, s_rhythm, s_symbols,
@@ -372,6 +560,31 @@ extern "C" void venom_update(float dt, float gx, float gy, float tap, float fps)
         s_skeleton.setPeekingMode(false);
     }
 
+    /* ---- Upstream 126445d sections 9.1 - 9.3 --------------------------------
+     * 9.1 暴躁撞击玻璃事件（小模型判定 WARNING 时由 CreatureAI 发出）
+     * 9.2 撞击物理状态机
+     * 9.3 接触事件驱动的裂纹 / 花屏 / 破洞 / 行为 */
+    float glass_hx = 0.0f;
+    float glass_hy = 0.0f;
+    if (s_ai.checkAndConsumeGlassImpactEvent(glass_hx, glass_hy)) {
+        s_events |= VENOM_EVENT_IMPACT; /* app_pet turns this into HAPTIC_SPLAT */
+        s_metaballs.triggerSpikeBurst(8, 1.5f);
+    }
+    s_impact_physics.update(dt, s_skeleton, &s_metaballs);
+    ImpactEvent hit_ev;
+    if (s_impact_physics.checkAndConsumeContactEvent(hit_ev)) {
+        s_crack_system.onImpact(hit_ev);
+        s_display_glitch.trigger(hit_ev);
+        s_glass_breach.onImpact(hit_ev, s_crack_system);
+        s_breach_behavior.notifyImpact();
+    }
+    s_crack_system.update(dt);
+    s_display_glitch.update(dt);
+    s_glass_breach.update(dt);
+    s_tendril_breakthrough.update(dt, s_skeleton, s_glass_breach, s_ai.isStartled());
+    s_breach_behavior.update(dt, s_ai, s_skeleton, s_crack_system, s_glass_breach,
+                             s_impact_physics, s_tendril_breakthrough);
+
     float crawl_x = 0.0f;
     float crawl_y = 0.0f;
     s_ai.getCrawlBias(crawl_x, crawl_y);
@@ -386,7 +599,7 @@ extern "C" void venom_update(float dt, float gx, float gy, float tap, float fps)
 
     s_skeleton.update(dt, gx, gy, crawl_x, crawl_y, s_physiology.getNeuroTension(),
                       s_physiology.getSpikeIntensity(), dynamic_resp, upside_down, spec_bands,
-                      &s_ai.getMotorIntent());
+                      &s_ai.getMotorIntent(), &s_impact_physics);
 
     /* Impact feedback: burst spikes and droplets when the body slams a wall. */
     float imp_spd = 0.0f;
@@ -451,9 +664,19 @@ extern "C" void venom_update(float dt, float gx, float gy, float tap, float fps)
         }
     }
 
+    saveVenomStateIfNeeded();
     s_renderer.render(s_skeleton, s_metaballs, s_eye, s_tentacles, s_ai, s_physiology, s_voronoi,
                       s_symbols, s_relationship, s_expression, s_consciousness, s_fps, &s_bugs,
                       &s_predator);
+    /* Upstream 126445d draw order: crack / breach / glitch overlays sit on
+     * top of the renderer output and below the one-shot HUD message. */
+    s_crack_system.draw(s_canvas);
+    s_tendril_breakthrough.drawBackground(s_canvas);
+    s_glass_breach.draw(s_canvas);
+    s_tendril_breakthrough.drawForeground(s_canvas);
+    s_display_glitch.apply(s_canvas);
+    s_impact_physics.drawDebug(s_canvas);
+    s_breach_behavior.drawDebug(s_canvas);
 
     if (s_hud_timer > 0.0f) {
         s_canvas.setTextColor(0xFFFF);
@@ -706,6 +929,13 @@ extern "C" void venom_set_audio(uint32_t sequence, float mic_db, float b0, float
 extern "C" int venom_toggle_hud(void)
 {
     s_renderer.toggleHUD();
+    /* Upstream 126445d: toggling the HUD also "repairs" the glass — clears the
+     * cracks, holes, glitch, breakthrough tendrils and breach behaviour. */
+    s_crack_system.reset();
+    s_glass_breach.reset();
+    s_display_glitch.reset();
+    s_tendril_breakthrough.reset();
+    s_breach_behavior.reset();
     return s_renderer.getHUDMode();
 }
 
@@ -875,6 +1105,17 @@ static void dispatch_action(const char *action)
     } else if (strcmp(action, "stim") == 0) {
         /* Upstream's "stim" injected a touch contact to exercise habituation. */
         s_ai.triggerJolt(s_skeleton, s_metaballs, 1.2f);
+    } else if (strcmp(action, "impact") == 0) {
+        /* Debug: upstream BtnA — jolt + agitation + ImpactPhysics strike. */
+        trigger_impact_test();
+    } else if (strcmp(action, "crack") == 0) {
+        /* Debug: the renderer's older glass-crack effect (upstream serial "crack"). */
+        float hx = 0.0f;
+        float hy = 0.0f;
+        s_skeleton.getHeadPos(hx, hy);
+        s_renderer.triggerGlassImpact(hx, hy);
+        s_metaballs.triggerSpikeBurst(8, 1.5f);
+        s_events |= VENOM_EVENT_IMPACT;
     } else if (strcmp(action, "mind:now") == 0) {
         /* Force the next consciousness request instead of waiting for the
          * 7-minute cadence; used when debugging the model link. The 300 s

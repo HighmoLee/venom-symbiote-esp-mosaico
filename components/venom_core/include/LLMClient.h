@@ -80,7 +80,7 @@ public:
 #ifdef SIM_HOST
         return sleeping ? 30.0f : 20.0f;
 #else
-        return sleeping ? 720.0f : 420.0f;
+        return sleeping ? 2700.0f : 1800.0f;
 #endif
     }
 

@@ -11,6 +11,7 @@
 #pragma once
 
 #include <cmath>
+#include <cstdarg>
 #include <cstdint>
 #include <cstring>
 
@@ -338,6 +339,40 @@ public:
     }
 
 
+    /* RGB888 -> RGB565, matching M5GFX's M5Canvas::color565(). */
+    uint16_t color565(int r, int g, int b) const
+    {
+        return (uint16_t)(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
+    }
+
+    /* Filled triangle (used by the glass-breach / crack overlays).  Scanline
+     * fill in logical coordinates; rect() applies the canvas transform. */
+    void fillTriangle(int x0, int y0, int x1, int y1, int x2, int y2, uint16_t c)
+    {
+        int ax = x0, ay = y0, bx = x1, by = y1, cx = x2, cy = y2;
+        if (ay > by) { int t = ax; ax = bx; bx = t; t = ay; ay = by; by = t; }
+        if (by > cy) { int t = bx; bx = cx; cx = t; t = by; by = cy; cy = t; }
+        if (ay > by) { int t = ax; ax = bx; bx = t; t = ay; ay = by; by = t; }
+        if (cy == ay) return;
+        for (int y = ay; y <= cy; ++y) {
+            /* Long edge a->c and the two short edges a->b / b->c give the two
+             * x ends of this scanline. */
+            float t1 = (float)(y - ay) / (float)(cy - ay);
+            float xa = (float)ax + ((float)cx - (float)ax) * t1;
+            float xb;
+            if (y < by) {
+                float t2 = (float)(y - ay) / (float)(by - ay);
+                xb = (float)ax + ((float)bx - (float)ax) * t2;
+            } else {
+                float t2 = (float)(y - by) / (float)(cy - by);
+                xb = (float)bx + ((float)cx - (float)bx) * t2;
+            }
+            int xl = (int)floorf(xa < xb ? xa : xb);
+            int xr = (int)ceilf(xa > xb ? xa : xb);
+            if (xr >= xl) rect(map_x(xl), map_y(y), scaled(xr - xl + 1), 1, ink(c));
+        }
+    }
+
     /* Text: 5x7 pixel font, digits and uppercase (HUD labels). */
     void setTextColor(uint16_t fg, uint16_t = 0) { text_color_ = fg; }
     void setTextSize(int s) { text_scale_ = s < 1 ? 1 : s; }
@@ -353,6 +388,18 @@ public:
         if (text) {
             drawString(text, cursor_x_, cursor_y_);
         }
+    }
+    int printf(const char *fmt, ...)
+    {
+        char buf[192];
+        va_list ap;
+        va_start(ap, fmt);
+        const int n = vsnprintf(buf, sizeof(buf), fmt, ap);
+        va_end(ap);
+        if (n > 0) {
+            print(buf);
+        }
+        return n;
     }
     void println(const char *text = "")
     {

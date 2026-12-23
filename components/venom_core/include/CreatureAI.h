@@ -11,6 +11,7 @@
 #include "PreyBugSystem.h"
 #include "FluidSymbolSystem.h"
 #include "NeuralDrive.h"
+#include "VenomStudentNet.h"
 
 enum CreatureState {
     STATE_IDLE = 0,
@@ -115,6 +116,7 @@ public:
     void handleDoubleTap(FluidSymbolSystem &symbols, ExpressionLayer &expr, PhysiologySystem &phys, SkeletonSystem &skeleton, TentacleRenderer &tentacles);
     void handleMultiTapIrritate(FluidSymbolSystem &symbols, ExpressionLayer &expr, PhysiologySystem &phys, SkeletonSystem &skeleton);
     void triggerJolt(SkeletonSystem &skeleton, MetaballSystem &metaballs, float intensity);
+    void triggerAgitationStimulus(PhysiologySystem &phys, SkeletonSystem &skeleton, TentacleRenderer &tentacles);
     void triggerReactiveCrawl(SkeletonSystem &skeleton, TentacleRenderer &tentacles);
     void triggerInteraction(SkeletonSystem *skeleton = nullptr, TentacleRenderer *tentacles = nullptr);
     void updateSensors(float imu_gx, float imu_gy, float imu_gz, const PhysiologySystem &physiology, bool btn_a_pressed, SkeletonSystem *skeleton = nullptr, TentacleRenderer *tentacles = nullptr);
@@ -123,10 +125,29 @@ public:
     const NeuralDrive& getNeuralCore() const { return neural_core; }
     NeuralDrive& getNeuralCore() { return neural_core; }
     const MotorIntent& getMotorIntent() const { return neural_core.getMotorIntent(); }
+    const VenomStudentNet& getStudentNet() const { return student_net; }
+    VenomStudentNet& getMutableStudentNet() { return student_net; }
+
+    // 暴躁撞击玻璃裂纹事件消费接口
+    bool checkAndConsumeGlassImpactEvent(float &ix, float &iy) {
+        if (!glass_impact_pending) return false;
+        glass_impact_pending = false;
+        ix = glass_impact_x;
+        iy = glass_impact_y;
+        return true;
+    }
 
 private:
     NeuralDrive neural_core;
+    VenomStudentNet student_net;
     PerceptionSignals current_perception;
+    VenomRecentInteraction recent_interaction = VENOM_INTERACTION_NONE;
+    float recent_interaction_timer = 0.0f;
+    float time_since_last_action = 0.0f;
+    float last_imu_intensity = 0.0f;
+    bool glass_impact_pending = false;
+    float glass_impact_x = 120.0f;
+    float glass_impact_y = 67.0f;
     CreatureState current_state = STATE_IDLE;
     CreatureState last_state = STATE_IDLE;
     CreatureState pending_state = STATE_IDLE;
@@ -199,6 +220,8 @@ private:
 
     CreatureState decideNextState(CreatureState from_state, float hx, float hy, const PhysiologySystem &physiology);
     CreatureState resolveBehaviorToSkill(NeuralBehaviorType beh, CreatureState from_state, float hx, float hy, const PhysiologySystem &physiology);
+    CreatureState resolveStudentBehaviorToSkill(VenomBehavior beh, CreatureState from_state, float hx, float hy, const PhysiologySystem &physiology);
+    void runStudentInference(const PhysiologySystem &physiology);
     void enterState(CreatureState new_state, TentacleRenderer *tentacles = nullptr, SkeletonSystem *skeleton = nullptr, float hx = 120.0f, float hy = 100.0f);
     void enterHesitation(CreatureState target_state, float delay_sec);
     void updateOrganicBreathing(float dt, const PhysiologySystem &physiology, const ExpressionLayer &expression);
