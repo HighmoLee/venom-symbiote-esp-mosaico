@@ -59,6 +59,8 @@ public:
     // 暴躁撞击玻璃裂纹与破洞穿屏特效 (Stage 0..3)
     void triggerGlassImpact(float impact_x, float impact_y);
     int getGlassCrackStage() const { return glass_crack_stage; }
+    /* Manual glass repair: clears the legacy crack layer immediately. */
+    void resetGlassCrack();
 
 private:
     M5Canvas *canvas = nullptr;

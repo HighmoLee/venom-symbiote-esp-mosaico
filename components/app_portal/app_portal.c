@@ -120,7 +120,8 @@ static const char *run_action(const char *action)
         strncmp(action, "symbol:", 7) == 0 || strcmp(action, "stim") == 0 ||
         strcmp(action, "mind:now") == 0 ||
         /* 126445d screen/impact debug: impact = upstream BtnA strike, crack = old glass crack */
-        strcmp(action, "impact") == 0 || strcmp(action, "crack") == 0) {
+        strcmp(action, "impact") == 0 || strcmp(action, "crack") == 0 ||
+        strcmp(action, "repair") == 0) {
         venom_post_action(action);
         return "已下发";
     }

@@ -132,12 +132,32 @@
     <div class="grid">
       <button data-act="hud" class="ghost">切换 HUD</button>
       <button data-act="theme" class="ghost">换主题</button>
-      <button data-act="symbol:heart" class="ghost">吐符号</button>
       <button data-act="mind:now" class="ghost">问模型一次</button>
       <button data-act="impact" class="ghost">撞击玻璃</button>
       <button data-act="crack" class="ghost">裂纹测试</button>
+      <button data-act="repair" class="ghost">修复玻璃</button>
     </div>
-    <div class="hint">撞击玻璃 = 上游 BtnA（应激 + 撞击物理）；裂纹测试 = 旧玻璃裂纹。本页只读状态与下发动作；密钥与大模型配置在 Vibe Mode 的共享信息里维护。</div>
+    <div class="hint">撞击玻璃 = 上游 BtnA（应激 + 撞击物理）；裂纹测试 = 旧玻璃裂纹；修复玻璃 = 重置裂纹/破洞/花屏/穿屏并停掉撞击。本页只读状态与下发动作；密钥与大模型配置在 Vibe Mode 的共享信息里维护。</div>
+  </section>
+
+  <section>
+    <h2>SPIT / 吐符号</h2>
+    <div class="grid">
+      <button data-act="symbol:heart">爱心</button>
+      <button data-act="symbol:question">问号 ?</button>
+      <button data-act="symbol:exclamation">感叹 !</button>
+      <button data-act="symbol:no">叉号 X</button>
+      <button data-act="symbol:o">圆环 O</button>
+      <button data-act="symbol:eye">眼睛</button>
+      <button data-act="symbol:warning">警告</button>
+      <button data-act="symbol:splash">泼墨</button>
+      <button data-act="symbol:dizzy">晕圈</button>
+      <button data-act="symbol:zz">瞌睡 Zz</button>
+      <button data-act="symbol:bite">咬痕</button>
+      <button data-act="symbol:music">音符 ♪</button>
+      <button data-act="symbol:music_double">双音符 ♫</button>
+    </div>
+    <div class="hint">全部 13 种流体墨迹符号（FluidSymbolSystem 支持的全集）。</div>
   </section>
 
 </main>

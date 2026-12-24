@@ -455,6 +455,14 @@ void Renderer::triggerGlassImpact(float impact_x, float impact_y) {
                   glass_crack_stage, glass_crack_x, glass_crack_y);
 }
 
+void Renderer::resetGlassCrack() {
+    glass_crack_stage = 0;
+    glass_heal_timer = 0.0f;
+    glass_flash_timer = 0.0f;
+    tentacle_break_phase = 0.0f;
+    glass_crack_seed = 1337;
+}
+
 void Renderer::updateGlassCrack(float dt) {
     if (glass_crack_stage == 0) return;
 

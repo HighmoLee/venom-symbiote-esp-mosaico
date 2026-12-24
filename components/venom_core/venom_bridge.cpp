@@ -1151,6 +1151,18 @@ static void dispatch_action(const char *action)
         s_renderer.triggerGlassImpact(hx, hy);
         s_metaballs.triggerSpikeBurst(8, 1.5f);
         s_events |= VENOM_EVENT_IMPACT;
+    } else if (strcmp(action, "repair") == 0) {
+        /* Repair the glass: the same resets as upstream's BtnB repair (crack /
+         * hole / glitch / breakthrough / breach behaviour), plus the legacy
+         * renderer crack layers and any in-flight impact impulse. */
+        s_crack_system.reset();
+        s_glass_breach.reset();
+        s_display_glitch.reset();
+        s_tendril_breakthrough.reset();
+        s_breach_behavior.reset();
+        s_impact_physics.reset();
+        s_renderer.resetGlassCrack();
+        printf("[repair] glass restored\n");
     } else if (strcmp(action, "mind:now") == 0) {
         /* Force the next consciousness request instead of waiting for the
          * 7-minute cadence; used when debugging the model link. The 300 s
