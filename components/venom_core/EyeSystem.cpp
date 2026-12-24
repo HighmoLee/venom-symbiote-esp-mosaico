@@ -77,8 +77,8 @@ void EyeSystem::updatePupilPhysics(float dt, float target_dx, float target_dy, c
     }
 
     if (emotion == EMOTION_FEAR || emotion == EMOTION_STRESS) {
-        saccade_offset_x = ((rand() % 60) - 30) * 0.08f * tension;
-        saccade_offset_y = ((rand() % 60) - 30) * 0.08f * tension;
+        saccade_offset_x = ((rand() % 60) - 30) * 0.136f * tension;
+        saccade_offset_y = ((rand() % 60) - 30) * 0.136f * tension;
     }
 
     desired_x += saccade_offset_x;
@@ -99,19 +99,19 @@ void EyeSystem::updatePupilPhysics(float dt, float target_dx, float target_dy, c
     if (emotion == EMOTION_FEAR) {
         current_eye_rx = current_eye_rx * 0.8f + (base_eye_radius * 1.3f) * 0.2f;
         current_eye_ry = current_eye_ry * 0.8f + (base_eye_radius * 1.3f) * 0.2f;
-        current_pupil_radius = current_pupil_radius * 0.8f + 2.0f * 0.2f;
+        current_pupil_radius = current_pupil_radius * 0.8f + 3.4f * 0.2f;
     } else if (emotion == EMOTION_ANGER) {
         current_eye_rx = current_eye_rx * 0.8f + (base_eye_radius * 1.1f) * 0.2f;
         current_eye_ry = current_eye_ry * 0.8f + (base_eye_radius * 0.75f) * 0.2f;
-        current_pupil_radius = current_pupil_radius * 0.8f + 3.2f * 0.2f;
+        current_pupil_radius = current_pupil_radius * 0.8f + 5.4f * 0.2f;
     } else if (emotion == EMOTION_CURIOSITY) {
         current_eye_rx = current_eye_rx * 0.85f + base_eye_radius * 0.15f;
         current_eye_ry = current_eye_ry * 0.85f + base_eye_radius * 0.15f;
-        current_pupil_radius = current_pupil_radius * 0.85f + 5.5f * 0.15f;
+        current_pupil_radius = current_pupil_radius * 0.85f + 9.3f * 0.15f;
     } else {
         current_eye_rx = current_eye_rx * 0.85f + base_eye_radius * 0.15f;
         current_eye_ry = current_eye_ry * 0.85f + base_eye_radius * 0.15f;
-        current_pupil_radius = current_pupil_radius * 0.85f + 4.6f * 0.15f;
+        current_pupil_radius = current_pupil_radius * 0.85f + 7.8f * 0.15f;
     }
 }
 
@@ -132,17 +132,17 @@ void EyeSystem::update(float dt, const SkeletonSystem &skeleton, const Physiolog
     }
 
     float eye_target_x = head.x + head.bleb_offset_x + dir_x * (head.radius_x * 0.25f);
-    float eye_target_y = head.y + head.bleb_offset_y + dir_y * (head.radius_y * 0.25f) - 1.5f;
+    float eye_target_y = head.y + head.bleb_offset_y + dir_y * (head.radius_y * 0.25f) - 2.5f;
 
     current_eye_x = current_eye_x * 0.70f + eye_target_x * 0.30f;
     current_eye_y = current_eye_y * 0.70f + eye_target_y * 0.30f;
 
     /* Port: snap when the body moves faster than the smoothing, otherwise the
      * eye can trail outside the silhouette. */
-    if (std::fabs(current_eye_x - eye_target_x) > 24.0f) {
+    if (std::fabs(current_eye_x - eye_target_x) > 40.0f) {
         current_eye_x = eye_target_x;
     }
-    if (std::fabs(current_eye_y - eye_target_y) > 24.0f) {
+    if (std::fabs(current_eye_y - eye_target_y) > 40.0f) {
         current_eye_y = eye_target_y;
     }
 
@@ -156,8 +156,8 @@ void EyeSystem::update(float dt, const SkeletonSystem &skeleton, const Physiolog
     if (saccade_timer > 1.2f) {
         saccade_timer = 0.0f;
         if ((rand() % 100) < 60) {
-            saccade_offset_x = ((rand() % 60) - 30) * 0.05f;
-            saccade_offset_y = ((rand() % 60) - 30) * 0.05f;
+            saccade_offset_x = ((rand() % 60) - 30) * 0.085f;
+            saccade_offset_y = ((rand() % 60) - 30) * 0.085f;
         } else {
             saccade_offset_x = 0.0f;
             saccade_offset_y = 0.0f;
@@ -206,56 +206,56 @@ void EyeSystem::drawBloodVeins(M5Canvas &canvas, int ex, int ey, int rx, int ry,
     };
 
     // 1. 左眼角向心分支血丝
-    int lx = ex - rx + 2;
+    int lx = ex - rx + 3;
     int ly = ey;
     drawVeinPixel(lx, ly, vein_color_main);
-    drawVeinPixel(lx + 1, ly - 1, vein_color_main);
-    drawVeinPixel(lx + 2, ly - 1, vein_color_main);
-    drawVeinPixel(lx + 3, ly, vein_color_main);
-    drawVeinPixel(lx + 4, ly, vein_color_main);
-    drawVeinPixel(lx + 5, ly + 1, vein_color_main);
+    drawVeinPixel(lx + 2, ly - 2, vein_color_main);
+    drawVeinPixel(lx + 3, ly - 2, vein_color_main);
+    drawVeinPixel(lx + 5, ly, vein_color_main);
+    drawVeinPixel(lx + 7, ly, vein_color_main);
+    drawVeinPixel(lx + 8, ly + 2, vein_color_main);
 
     // 左眼角向上分支小毛细
-    drawVeinPixel(lx + 2, ly - 2, vein_color_sub);
     drawVeinPixel(lx + 3, ly - 3, vein_color_sub);
+    drawVeinPixel(lx + 5, ly - 5, vein_color_sub);
 
     // 2. 右眼角向心分支血丝
-    int rx_pos = ex + rx - 2;
+    int rx_pos = ex + rx - 3;
     int ry_pos = ey;
     drawVeinPixel(rx_pos, ry_pos, vein_color_main);
-    drawVeinPixel(rx_pos - 1, ry_pos, vein_color_main);
-    drawVeinPixel(rx_pos - 2, ry_pos + 1, vein_color_main);
-    drawVeinPixel(rx_pos - 3, ry_pos + 1, vein_color_main);
-    drawVeinPixel(rx_pos - 4, ry_pos, vein_color_main);
-    drawVeinPixel(rx_pos - 5, ry_pos, vein_color_main);
+    drawVeinPixel(rx_pos - 2, ry_pos, vein_color_main);
+    drawVeinPixel(rx_pos - 3, ry_pos + 2, vein_color_main);
+    drawVeinPixel(rx_pos - 5, ry_pos + 2, vein_color_main);
+    drawVeinPixel(rx_pos - 7, ry_pos, vein_color_main);
+    drawVeinPixel(rx_pos - 8, ry_pos, vein_color_main);
 
     // 右眼角向下分支小毛细
-    drawVeinPixel(rx_pos - 2, ry_pos + 2, vein_color_sub);
     drawVeinPixel(rx_pos - 3, ry_pos + 3, vein_color_sub);
+    drawVeinPixel(rx_pos - 5, ry_pos + 5, vein_color_sub);
 
     // 3. 左上方斜向下分支血丝
     int tx1 = ex - rx / 2;
-    int ty1 = ey - ry + 2;
+    int ty1 = ey - ry + 3;
     drawVeinPixel(tx1, ty1, vein_color_main);
-    drawVeinPixel(tx1 + 1, ty1 + 1, vein_color_main);
-    drawVeinPixel(tx1 + 1, ty1 + 2, vein_color_main);
+    drawVeinPixel(tx1 + 2, ty1 + 2, vein_color_main);
     drawVeinPixel(tx1 + 2, ty1 + 3, vein_color_main);
+    drawVeinPixel(tx1 + 3, ty1 + 5, vein_color_main);
 
     // 4. 右上方斜向下分支血丝
     int tx2 = ex + rx / 2;
-    int ty2 = ey - ry + 2;
+    int ty2 = ey - ry + 3;
     drawVeinPixel(tx2, ty2, vein_color_main);
-    drawVeinPixel(tx2 - 1, ty2 + 1, vein_color_main);
-    drawVeinPixel(tx2 - 1, ty2 + 2, vein_color_main);
+    drawVeinPixel(tx2 - 2, ty2 + 2, vein_color_main);
     drawVeinPixel(tx2 - 2, ty2 + 3, vein_color_main);
+    drawVeinPixel(tx2 - 3, ty2 + 5, vein_color_main);
 
     // 5. 下方微血丝 (更细弱)
     if (intensity > 0.35f) {
         int bx = ex;
-        int by = ey + ry - 2;
+        int by = ey + ry - 3;
         drawVeinPixel(bx, by, vein_color_sub);
-        drawVeinPixel(bx - 1, by - 1, vein_color_sub);
-        drawVeinPixel(bx - 1, by - 2, vein_color_sub);
+        drawVeinPixel(bx - 2, by - 2, vein_color_sub);
+        drawVeinPixel(bx - 2, by - 3, vein_color_sub);
     }
 }
 

@@ -20,8 +20,8 @@ public:
     float getEyeY() const { return current_eye_y; }
 
 private:
-    float current_eye_x = 120.0f;
-    float current_eye_y = 90.0f;
+    float current_eye_x = SCREEN_W * 0.5f;
+    float current_eye_y = SCREEN_H * 0.6f;
 
     // 瞳孔位置与阻尼物理
     float pupil_offset_x = 0.0f;
@@ -30,10 +30,12 @@ private:
     float pupil_vy = 0.0f;
 
     // 眼睛几何大小
-    float base_eye_radius = 11.0f;
-    float current_eye_rx = 11.0f;
-    float current_eye_ry = 11.0f;
-    float current_pupil_radius = 4.8f;
+    /* Port: 480x480 适配。头半径 22→37.3（×1.695），眼几何也按同一系数放大，
+     * 保持原版 眼半径/头半径 = 0.5 的比例（11→18.65，瞳孔 4.8→8.1）。 */
+    float base_eye_radius = 18.65f;
+    float current_eye_rx = 18.65f;
+    float current_eye_ry = 18.65f;
+    float current_pupil_radius = 8.1f;
 
     // 眨眼与眼睑动画
     float eyelid_close = 0.0f;

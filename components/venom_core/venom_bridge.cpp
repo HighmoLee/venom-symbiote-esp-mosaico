@@ -292,7 +292,9 @@ extern "C" void venom_init(void)
     s_voronoi.init();
     s_llm.init();
     s_renderer.init(&s_canvas);
-    s_renderer.setTheme(THEME_PURE_BLACK);
+    /* Align with upstream: the default theme is THEME_DESIGN_BLUE (0x0116宝蓝).
+     * The old port forced PURE_BLACK here.  "theme" action still cycles. */
+    s_renderer.setTheme(THEME_DESIGN_BLUE);
     s_impact_physics.init();
     s_crack_system.init();
     s_display_glitch.init();
