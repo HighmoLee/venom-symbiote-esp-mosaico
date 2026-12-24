@@ -88,6 +88,8 @@
       <div><span>亮度</span><b id="s-bri">—</b></div>
       <div><span>锁屏</span><b id="s-lock">—</b></div>
       <div><span>空闲堆</span><b id="s-heap">—</b></div>
+      <div style="grid-column:1/-1"><span>大脑</span><b id="s-mind" style="text-align:right">—</b></div>
+      <div style="grid-column:1/-1"><span>屏幕</span><b id="s-screen" style="text-align:right">—</b></div>
       <div style="grid-column:1/-1"><span>心声</span><b id="s-notes" style="text-align:right">—</b></div>
     </div>
   </section>
@@ -132,8 +134,10 @@
       <button data-act="theme" class="ghost">换主题</button>
       <button data-act="symbol:heart" class="ghost">吐符号</button>
       <button data-act="mind:now" class="ghost">问模型一次</button>
+      <button data-act="impact" class="ghost">撞击玻璃</button>
+      <button data-act="crack" class="ghost">裂纹测试</button>
     </div>
-    <div class="hint">本页只读状态与下发动作；密钥与大模型配置在 Vibe Mode 的共享信息里维护。</div>
+    <div class="hint">撞击玻璃 = 上游 BtnA（应激 + 撞击物理）；裂纹测试 = 旧玻璃裂纹。本页只读状态与下发动作；密钥与大模型配置在 Vibe Mode 的共享信息里维护。</div>
   </section>
 
 </main>
@@ -163,6 +167,8 @@ async function refresh(){
     document.getElementById('s-bri').textContent=s.bright+'%';
     document.getElementById('s-lock').textContent=s.locked?'LOCKED':'awake';
     document.getElementById('s-heap').textContent=Math.round(s.heap/1024)+'K';
+    document.getElementById('s-mind').textContent=s.mind||'—';
+    document.getElementById('s-screen').textContent=s.screen||'—';
     document.getElementById('s-notes').textContent=s.notes||'—';
   }catch(e){ setChip('c-wifi','LINK LOST',true); }
 }

@@ -49,6 +49,11 @@ void venom_set_llm_sender(venom_llm_sender_t sender);
 void venom_llm_apply_response(const char *json_body);
 /* Current inner-voice line (may be empty). */
 const char *venom_llm_notes(void);
+/* Debug one-liners for the on-device web console (static buffers owned by the bridge):
+ *   venom_student_summary() -> latest student-net output "emotion / desire / behavior"
+ *   venom_screen_summary()  -> crack / breach / glitch / tendril counters */
+const char *venom_student_summary(void);
+const char *venom_screen_summary(void);
 /* Model name used in the request body (default deepseek-chat). */
 void venom_llm_set_model(const char *model);
 void venom_demo(const char *action);

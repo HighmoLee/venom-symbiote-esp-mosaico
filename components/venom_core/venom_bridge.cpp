@@ -723,6 +723,39 @@ extern "C" const char *venom_state_name(void)
 }
 
 
+/* Debug snapshots for the on-device web console. The render task owns these
+ * sources; reading a few scalars from the HTTP task is fine for diagnostics. */
+extern "C" const char *venom_student_summary(void)
+{
+    static char buf[96];
+    const VenomStudentOutput &o = s_ai.getStudentNet().getLastOutput();
+    if (!o.valid) {
+        return "warming up";
+    }
+    const int emo = (int)o.emotion;
+    const int des = (int)o.desire;
+    const int beh = (int)o.behavior;
+    snprintf(buf, sizeof(buf), "%s · %s · %s",
+             (emo >= 0 && emo < (int)(sizeof(VENOM_EMOTION_NAMES) / sizeof(VENOM_EMOTION_NAMES[0])))
+                 ? VENOM_EMOTION_NAMES[emo] : "?",
+             (des >= 0 && des < (int)(sizeof(VENOM_DESIRE_NAMES) / sizeof(VENOM_DESIRE_NAMES[0])))
+                 ? VENOM_DESIRE_NAMES[des] : "?",
+             (beh >= 0 && beh < (int)(sizeof(VENOM_BEHAVIOR_NAMES) / sizeof(VENOM_BEHAVIOR_NAMES[0])))
+                 ? VENOM_BEHAVIOR_NAMES[beh] : "?");
+    return buf;
+}
+
+extern "C" const char *venom_screen_summary(void)
+{
+    static char buf[128];
+    snprintf(buf, sizeof(buf), "裂纹 %u 段 · 破洞 %d · 花屏 %d · 穿屏 %d%s",
+             (unsigned)s_crack_system.getSegmentCount(), s_glass_breach.getHoleCount(),
+             s_display_glitch.getActiveCount(), s_tendril_breakthrough.getActiveCount(),
+             s_impact_physics.isActive() ? " · 撞击中" : "");
+    return buf;
+}
+
+
 extern "C" int venom_sleeping(void)
 {
     return s_ai.isSleeping() ? 1 : 0;

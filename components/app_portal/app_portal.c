@@ -81,18 +81,25 @@ static esp_err_t status_handler(httpd_req_t *req)
     }
     char notes[400];
     json_escape(venom_llm_notes(), notes, sizeof(notes));
+    /* 126445d additions: the student net's latest verdict and the screen-damage
+     * counters (cracks / holes / glitch / breakthrough) for the debug page. */
+    char mind[160];
+    char screen[160];
+    json_escape(venom_student_summary(), mind, sizeof(mind));
+    json_escape(venom_screen_summary(), screen, sizeof(screen));
 
-    char body[768];
+    char body[1200];
     snprintf(body, sizeof(body),
              "{\"state\":\"%s\",\"fps\":%.1f,\"locked\":%s,\"bright\":%d,"
              "\"wifi\":%s,\"ip\":\"%s\","
              "\"llm\":%s,\"model\":\"%s\","
+             "\"mind\":\"%s\",\"screen\":\"%s\","
              "\"notes\":\"%s\",\"heap\":%u,\"uptime\":%lld}",
              status.state ? status.state : "-", (double)status.fps,
              status.locked ? "true" : "false", status.brightness,
              app_net_online() ? "true" : "false", app_net_ip(),
              app_llm_ready() ? "true" : "false",
-             app_llm_model(), notes,
+             app_llm_model(), mind, screen, notes,
              (unsigned)esp_get_free_heap_size(),
              (long long)(esp_timer_get_time() / 1000000));
     httpd_resp_set_type(req, "application/json");
@@ -111,7 +118,9 @@ static const char *run_action(const char *action)
         strcmp(action, "bug") == 0 || strncmp(action, "hunt:", 5) == 0 ||
         strcmp(action, "hud") == 0 || strcmp(action, "theme") == 0 ||
         strncmp(action, "symbol:", 7) == 0 || strcmp(action, "stim") == 0 ||
-        strcmp(action, "mind:now") == 0) {
+        strcmp(action, "mind:now") == 0 ||
+        /* 126445d screen/impact debug: impact = upstream BtnA strike, crack = old glass crack */
+        strcmp(action, "impact") == 0 || strcmp(action, "crack") == 0) {
         venom_post_action(action);
         return "已下发";
     }

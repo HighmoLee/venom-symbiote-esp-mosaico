@@ -19,6 +19,8 @@ extern "C" {
  *   echo:<text>             inject an inner-voice line
  *   portal:on|off           open or close the debug access point
  *   status                  one-line state summary
+ *   impact | crack          126445d debug: BtnA strike / renderer glass crack
+ *   student | screen        126445d debug: student-net verdict / screen damage
  *
  * Simulation actions are queued for the render task (single writer); the portal
  * commands are safe from the RPC task. */

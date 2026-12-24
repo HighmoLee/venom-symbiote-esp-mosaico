@@ -73,6 +73,14 @@ static esp_err_t action_rpc(const esp_iris_rpc_request_t *request, uint8_t *resp
         }
         return reply(response, response_capacity, response_size, text);
     }
+    if (strcmp(action, "student") == 0) {
+        /* 126445d: the student-net output driving behaviour / monologue. */
+        return reply(response, response_capacity, response_size, venom_student_summary());
+    }
+    if (strcmp(action, "screen") == 0) {
+        /* 126445d: cracks / holes / glitch / breakthrough counters. */
+        return reply(response, response_capacity, response_size, venom_screen_summary());
+    }
     if (strcmp(action, "mind:raw") == 0) {
         return reply(response, response_capacity, response_size, app_llm_last_content());
     }
